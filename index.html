@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oficinas do Projeto Rondon em Demerval Lobão</title>
+<style>
+:root{--papel:#f4f7f2;--tinta:#17352c;--suave:#50665d;--verde:#0b6b4f;--sol:#ffc94a;--linha:#cfdcd2;--erro:#a72a1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papel);color:var(--tinta);font:18px/1.5 "Trebuchet MS","Segoe UI",sans-serif}
+main,header>div{max-width:620px;margin:auto;padding:0 18px}
+header{background:var(--verde);color:#fff;padding:30px 0 34px}
+h1{font-size:clamp(30px,8vw,42px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
+header p{margin:0}
+#demo{background:var(--sol);padding:9px 18px;font-size:15px;text-align:center}
+.oficina{display:grid;grid-template-columns:74px 1fr;gap:16px;background:#fff;border:1px solid var(--linha);border-radius:14px;padding:18px;margin:18px 0}
+.data{background:var(--sol);border-radius:10px;text-align:center;padding:9px 4px;align-self:start;line-height:1.15;font-size:15px}
+.data b{display:block;font-size:31px}
+h2{font-size:22px;line-height:1.2;margin:0 0 6px}
+.oficina p{margin:0 0 6px}.info{color:var(--suave);font-size:16px}
+button{font:inherit;font-weight:bold;min-height:50px;border-radius:10px;border:2px solid var(--verde);background:var(--verde);color:#fff;padding:9px 18px;cursor:pointer;width:100%}
+button.claro{background:#fff;color:var(--verde);margin-top:10px}
+button:disabled{opacity:.6}
+.oficina button{margin-top:8px}
+:focus-visible{outline:3px solid var(--sol);outline-offset:2px;box-shadow:0 0 0 2px var(--tinta)}
+dialog{border:0;border-radius:16px;padding:24px;width:min(460px,calc(100% - 28px));color:inherit}
+dialog::backdrop{background:#0b261dbb}
+label{display:block;font-weight:bold;margin-top:16px}
+select{font:inherit;display:block;width:100%;min-height:50px;border:2px solid #7d9489;border-radius:10px;padding:8px;margin-top:4px;background:#fff;color:inherit}
+#filtros{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#filtros label:first-child{grid-column:1/-1}#filtros label{min-width:0}#total{margin:16px 0 0}
+input{font:inherit;width:100%;min-height:52px;border:2px solid #7d9489;border-radius:10px;padding:8px 12px;margin-top:4px;color:inherit}
+.erro{color:var(--erro);font-size:16px;margin:5px 0 0}.erro:empty{display:none}
+.nota{font-size:15px;color:var(--suave);margin:16px 0}
+footer{text-align:center;padding:10px 18px 34px;color:var(--suave);font-size:15px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="demo" hidden>Protótipo: as inscrições ainda não são gravadas.</div>
+<header><div><h1>Oficinas do Projeto Rondon</h1><p>Demerval Lobão, 16 a 27 de janeiro de 2027. Toque em “Quero participar” e deixe seu nome e WhatsApp.</p></div></header>
+<main>
+  <div id="filtros">
+    <label>Assunto<select id="f-assunto"><option value="">Todos</option></select></label>
+    <label>Local<select id="f-local"><option value="">Todos</option></select></label>
+    <label>Dia<select id="f-data"><option value="">Todos</option></select></label>
+  </div>
+  <p id="total" class="info" role="status"></p>
+  <div id="lista"></div>
+</main>
+<footer>O horário exato e qualquer mudança de local serão avisados pelo WhatsApp.</footer>
+
+<dialog id="janela" aria-labelledby="titulo">
+  <form id="form" novalidate>
+    <h2 id="titulo"></h2><p class="info" id="resumo"></p>
+    <label for="nome">Seu nome</label>
+    <input id="nome" autocomplete="name" maxlength="100" aria-describedby="e-nome"><p class="erro" id="e-nome"></p>
+    <label for="fone">WhatsApp com DDD</label>
+    <input id="fone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="(00) 00000-0000" aria-describedby="e-fone"><p class="erro" id="e-fone"></p>
+    <p class="nota">Usaremos seus dados só para organizar as oficinas e falar com você sobre elas.</p>
+    <p class="erro" id="e-envio" role="alert"></p>
+    <button id="enviar">Confirmar inscrição</button>
+    <button type="button" class="claro fechar">Voltar</button>
+  </form>
+  <div id="pronto" hidden>
+    <h2 id="ok-titulo" tabindex="-1"></h2><p id="ok-texto"></p>
+    <button type="button" class="fechar">Ver outras oficinas</button>
+  </div>
+</dialog>
+
+<script>
+// ===== EDITE AQUI =====
+// Cole o endereço do Apps Script (veja planilha.gs). Vazio = modo protótipo.
+const ENDERECO_PLANILHA = "https://script.google.com/macros/s/AKfycbyX_jNxdtUZIOyCvAfRfqXw2gkHQilqDOuTcHpYUvlDlogmuIUkBLdiyHFRIUtOL7S4/exec";
+// id: não repita nem mude depois de divulgar. data: ano-mês-dia.
+const OFICINAS = [
+  {"id": "of-05", "data": "2027-01-16", "turno": "Tarde", "horas": 2, "nome": "Turismo Local: Roteiros, Cultura e Desenvolvimento", "assunto": "Trabalho", "publico": "Jovens de 18 a 29 anos", "local": "Praça Central"},
+  {"id": "of-06", "data": "2027-01-16", "turno": "Tarde", "horas": 2, "nome": "Diagnóstico e Potencialidades para o Desenvolvimento Local", "assunto": "Tecnologia e Produção", "publico": "Jovens de 18 a 29 anos", "local": "Praça Central"},
+  {"id": "of-01", "data": "2027-01-17", "turno": "Manhã", "horas": 2, "nome": "Educação Ambiental e Uso Consciente dos Recursos Naturais", "assunto": "Meio Ambiente", "publico": "Jovens de 18 a 29 anos", "local": "Praça Central"},
+  {"id": "of-02", "data": "2027-01-17", "turno": "Manhã", "horas": 2, "nome": "Coleta Seletiva Comunitária, Reciclagem e Compostagem", "assunto": "Meio Ambiente", "publico": "Jovens de 18 a 29 anos", "local": "Mercado Público Municipal"},
+  {"id": "of-03", "data": "2027-01-17", "turno": "Manhã", "horas": 2, "nome": "Coleta Seletiva Comunitária, Reciclagem e Compostagem", "assunto": "Meio Ambiente", "publico": "Jovens de 18 a 29 anos", "local": "Praça Central"},
+  {"id": "of-04", "data": "2027-01-17", "turno": "Tarde", "horas": 4, "nome": "Conservação de Nascentes, Mata Ciliar e Recuperação Ambiental", "assunto": "Meio Ambiente", "publico": "Jovens de 18 a 29 anos", "local": "Nascente na área central, com fervedouro de água"},
+  {"id": "of-07", "data": "2027-01-17", "turno": "Tarde", "horas": 3, "nome": "Educação Ambiental e Uso Consciente dos Recursos Naturais", "assunto": "Meio Ambiente", "publico": "Jovens de 18 a 29 anos", "local": "Nascente na área central, com fervedouro de água"},
+  {"id": "of-08", "data": "2027-01-18", "turno": "Manhã", "horas": 3, "nome": "Mídias Digitais no Empreendedorismo Solidário", "assunto": "Comunicação", "publico": "Jovens de 18 a 29 anos", "local": "Secretaria da Juventude"},
+  {"id": "of-09", "data": "2027-01-18", "turno": "Manhã", "horas": 3, "nome": "Produção Audiovisual e Fotografia Social", "assunto": "Comunicação", "publico": "Jovens de 18 a 29 anos", "local": "Secretaria da Juventude"},
+  {"id": "of-10", "data": "2027-01-18", "turno": "Manhã", "horas": 3, "nome": "Rádio Cidadã e Podcast Comunitário", "assunto": "Comunicação", "publico": "Jovens de 18 a 29 anos", "local": "Secretaria da Juventude"},
+  {"id": "of-11", "data": "2027-01-18", "turno": "Manhã", "horas": 3, "nome": "Inclusão Digital e Segurança na Internet", "assunto": "Comunicação", "publico": "Jovens de 18 a 29 anos", "local": "Secretaria da Juventude"},
+  {"id": "of-12", "data": "2027-01-18", "turno": "Manhã", "horas": 3, "nome": "Produção e Difusão de Informações de Interesse Público", "assunto": "Comunicação", "publico": "Jovens de 18 a 29 anos", "local": "Secretaria da Juventude"},
+  {"id": "of-13", "data": "2027-01-18", "turno": "Tarde", "horas": 3, "nome": "Economia Solidária, Custos e Precificação de Produtos", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "NAEDDEL (Núcleo de Atendimento Especializado à Pessoa com Deficiência)"},
+  {"id": "of-14", "data": "2027-01-18", "turno": "Tarde", "horas": 3, "nome": "Culinária Sustentável, Aproveitamento de Alimentos e Geração de Renda", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "NAEDDEL (Núcleo de Atendimento Especializado à Pessoa com Deficiência)"},
+  {"id": "of-15", "data": "2027-01-18", "turno": "Tarde", "horas": 4, "nome": "Artesanato, Economia Criativa e Valorização Cultural", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "NAEDDEL (Núcleo de Atendimento Especializado à Pessoa com Deficiência)"},
+  {"id": "of-16", "data": "2027-01-18", "turno": "Noite", "horas": 3, "nome": "Pesca Artesanal: Boas Práticas e Aproveitamento Integral", "assunto": "Meio Ambiente", "publico": "Adultos de 30 a 59 anos", "local": "Associação (a confirmar)"},
+  {"id": "of-17", "data": "2027-01-18", "turno": "Noite", "horas": 3, "nome": "Soluções Práticas para o Desenvolvimento Local", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Associação (a confirmar)"},
+  {"id": "of-18", "data": "2027-01-18", "turno": "Noite", "horas": 3, "nome": "Atendimento ao Público e Humanização dos Serviços", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Associação (a confirmar)"},
+  {"id": "of-19", "data": "2027-01-19", "turno": "Manhã", "horas": 3, "nome": "Produção Audiovisual e Fotografia Social", "assunto": "Comunicação", "publico": "Jovens de 18 a 29 anos", "local": "Escola Santo Elias, Comunidade Santo Elias"},
+  {"id": "of-20", "data": "2027-01-19", "turno": "Manhã", "horas": 3, "nome": "Rádio Cidadã e Podcast Comunitário", "assunto": "Comunicação", "publico": "Jovens de 18 a 29 anos", "local": "Escola Santo Elias, Comunidade Santo Elias"},
+  {"id": "of-21", "data": "2027-01-19", "turno": "Manhã", "horas": 3, "nome": "Inclusão Digital e Segurança na Internet", "assunto": "Comunicação", "publico": "Jovens de 18 a 29 anos", "local": "Escola Santo Elias, Comunidade Santo Elias"},
+  {"id": "of-22", "data": "2027-01-19", "turno": "Manhã", "horas": 3, "nome": "Produção e Difusão de Informações de Interesse Público", "assunto": "Comunicação", "publico": "Jovens de 18 a 29 anos", "local": "Escola Santo Elias, Comunidade Santo Elias"},
+  {"id": "of-23", "data": "2027-01-19", "turno": "Tarde", "horas": 3, "nome": "Economia Solidária, Custos e Precificação de Produtos", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "NAEDDEL (Núcleo de Atendimento Especializado à Pessoa com Deficiência)"},
+  {"id": "of-24", "data": "2027-01-19", "turno": "Tarde", "horas": 3, "nome": "Soluções Práticas para o Desenvolvimento Local", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Local a confirmar"},
+  {"id": "of-25", "data": "2027-01-19", "turno": "Tarde", "horas": 3, "nome": "Diagnóstico e Potencialidades para o Desenvolvimento Local", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Local a confirmar"},
+  {"id": "of-26", "data": "2027-01-19", "turno": "Tarde", "horas": 2, "nome": "Mídias Digitais no Empreendedorismo Solidário", "assunto": "Comunicação", "publico": "Adultos de 30 a 59 anos", "local": "Local a confirmar"},
+  {"id": "of-27", "data": "2027-01-19", "turno": "Tarde", "horas": 3, "nome": "Pesca Artesanal: Boas Práticas e Aproveitamento Integral", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Local a confirmar"},
+  {"id": "of-28", "data": "2027-01-20", "turno": "Manhã", "horas": 3, "nome": "Soluções Práticas para o Desenvolvimento Local", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Mutum"},
+  {"id": "of-29", "data": "2027-01-20", "turno": "Manhã", "horas": 3, "nome": "Diagnóstico e Potencialidades para o Desenvolvimento Local", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Mutum"},
+  {"id": "of-30", "data": "2027-01-20", "turno": "Manhã", "horas": 3, "nome": "Agricultura Familiar e Produção Sustentável", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Mutum"},
+  {"id": "of-31", "data": "2027-01-20", "turno": "Manhã", "horas": 3, "nome": "Tecnologia na Gestão e na Produção", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Mutum"},
+  {"id": "of-32", "data": "2027-01-20", "turno": "Manhã", "horas": 3, "nome": "Cooperativismo, Associativismo e Empreendedorismo para Trabalho e Renda", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Mutum"},
+  {"id": "of-33", "data": "2027-01-20", "turno": "Tarde", "horas": 4, "nome": "Hortas Escolares e Comunitárias com Práticas Agroecológicas", "assunto": "Meio Ambiente", "publico": "Adultos de 30 a 59 anos", "local": "Unidade Básica de Saúde"},
+  {"id": "of-34", "data": "2027-01-20", "turno": "Noite", "horas": 3, "nome": "Turismo e Cultura do Piauí", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Creche Municipal Antonio José de Miranda Dantas Júnior"},
+  {"id": "of-35", "data": "2027-01-21", "turno": "Manhã", "horas": 3, "nome": "Culinária Sustentável, Aproveitamento de Alimentos e Geração de Renda", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Sala do Empreendedor"},
+  {"id": "of-36", "data": "2027-01-21", "turno": "Tarde", "horas": 3, "nome": "Soluções Práticas para o Desenvolvimento Local", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Resistência Camponesa"},
+  {"id": "of-37", "data": "2027-01-21", "turno": "Tarde", "horas": 3, "nome": "Diagnóstico e Potencialidades para o Desenvolvimento Local", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Resistência Camponesa"},
+  {"id": "of-38", "data": "2027-01-21", "turno": "Tarde", "horas": 3, "nome": "Agricultura Familiar e Produção Sustentável", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Resistência Camponesa"},
+  {"id": "of-39", "data": "2027-01-21", "turno": "Tarde", "horas": 3, "nome": "Tecnologia na Gestão e na Produção", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Resistência Camponesa"},
+  {"id": "of-40", "data": "2027-01-21", "turno": "Tarde", "horas": 3, "nome": "Cooperativismo, Associativismo e Empreendedorismo para Trabalho e Renda", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Resistência Camponesa"},
+  {"id": "of-41", "data": "2027-01-22", "turno": "Manhã", "horas": 3, "nome": "Economia Solidária, Custos e Precificação de Produtos", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Sala do Empreendedor", "aviso": "O local pode mudar por causa de uma obra."},
+  {"id": "of-42", "data": "2027-01-22", "turno": "Manhã", "horas": 3, "nome": "Culinária Sustentável, Aproveitamento de Alimentos e Geração de Renda (doces em compotas e geleias)", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Comunidade Gameleira"},
+  {"id": "of-43", "data": "2027-01-22", "turno": "Tarde", "horas": 4, "nome": "Economia Solidária, Custos e Precificação de Produtos", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Comunidade Marimba"},
+  {"id": "of-44", "data": "2027-01-22", "turno": "Tarde", "horas": 4, "nome": "Culinária Sustentável, Aproveitamento de Alimentos e Geração de Renda (doces em compotas e geleias)", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Comunidade Marimba"},
+  {"id": "of-45", "data": "2027-01-23", "turno": "Manhã", "horas": 3, "nome": "Economia Solidária, Custos e Precificação de Produtos", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Sala do Empreendedor"},
+  {"id": "of-46", "data": "2027-01-23", "turno": "Manhã", "horas": 3, "nome": "Artesanato, Economia Criativa e Valorização Cultural (sabonetes e velas)", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Sala do Empreendedor"},
+  {"id": "of-47", "data": "2027-01-23", "turno": "Manhã", "horas": 3, "nome": "Cooperativismo, Associativismo e Empreendedorismo para Trabalho e Renda", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Sala do Empreendedor"},
+  {"id": "of-48", "data": "2027-01-23", "turno": "Tarde", "horas": 4, "nome": "Economia Solidária, Custos e Precificação de Produtos", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Comunidade Gameleira"},
+  {"id": "of-49", "data": "2027-01-23", "turno": "Tarde", "horas": 4, "nome": "Artesanato, Economia Criativa e Valorização Cultural (sabonetes e velas)", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Comunidade Gameleira"},
+  {"id": "of-50", "data": "2027-01-23", "turno": "Tarde", "horas": 4, "nome": "Cooperativismo, Associativismo e Empreendedorismo para Trabalho e Renda", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Comunidade Gameleira"},
+  {"id": "of-51", "data": "2027-01-24", "turno": "Manhã", "horas": 4, "nome": "Soluções Práticas para o Desenvolvimento Local", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Riacho dos Cocos, Rio Poti", "aviso": "Atividade itinerante: o ponto exato pode variar."},
+  {"id": "of-52", "data": "2027-01-24", "turno": "Manhã", "horas": 4, "nome": "Turismo Local: Roteiros, Cultura e Desenvolvimento", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Riacho dos Cocos, Rio Poti", "aviso": "Atividade itinerante: o ponto exato pode variar."},
+  {"id": "of-53", "data": "2027-01-24", "turno": "Tarde", "horas": 4, "nome": "Soluções Práticas para o Desenvolvimento Local", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Riacho dos Cocos, Rio Poti", "aviso": "Atividade itinerante: o ponto exato pode variar."},
+  {"id": "of-54", "data": "2027-01-24", "turno": "Tarde", "horas": 4, "nome": "Turismo Local: Roteiros, Cultura e Desenvolvimento", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Riacho dos Cocos, Rio Poti", "aviso": "Atividade itinerante: o ponto exato pode variar."},
+  {"id": "of-55", "data": "2027-01-25", "turno": "Manhã", "horas": 4, "nome": "Soluções Práticas para o Desenvolvimento Local", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Projeto Olho d'Água"},
+  {"id": "of-56", "data": "2027-01-25", "turno": "Manhã", "horas": 4, "nome": "Diagnóstico e Potencialidades para o Desenvolvimento Local", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Projeto Olho d'Água"},
+  {"id": "of-57", "data": "2027-01-25", "turno": "Manhã", "horas": 4, "nome": "Agricultura Familiar e Produção Sustentável", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Projeto Olho d'Água"},
+  {"id": "of-58", "data": "2027-01-25", "turno": "Manhã", "horas": 4, "nome": "Tecnologia na Gestão e na Produção", "assunto": "Tecnologia e Produção", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Projeto Olho d'Água"},
+  {"id": "of-59", "data": "2027-01-25", "turno": "Manhã", "horas": 4, "nome": "Cooperativismo, Associativismo e Empreendedorismo para Trabalho e Renda", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Assentamento Projeto Olho d'Água"},
+  {"id": "of-60", "data": "2027-01-25", "turno": "Tarde", "horas": 4, "nome": "Soluções Práticas para o Desenvolvimento Local", "assunto": "Trabalho", "publico": "Todas as idades", "local": "Mercado Público Municipal"},
+  {"id": "of-61", "data": "2027-01-25", "turno": "Tarde", "horas": 4, "nome": "Diagnóstico e Soluções Práticas para o Desenvolvimento Local", "assunto": "Trabalho", "publico": "Todas as idades", "local": "Mercado Público Municipal"},
+  {"id": "of-62", "data": "2027-01-25", "turno": "Tarde", "horas": 4, "nome": "Coleta Seletiva Comunitária, Reciclagem e Compostagem", "assunto": "Meio Ambiente", "publico": "Todas as idades", "local": "Mercado Público Municipal"},
+  {"id": "of-63", "data": "2027-01-26", "turno": "Manhã", "horas": 4, "nome": "Fossa Séptica Biodigestora e Sistema de Evapotranspiração", "assunto": "Meio Ambiente", "publico": "Adultos de 30 a 59 anos", "local": "Comunidade rural (a confirmar)", "aviso": "Depende das condições do tempo."},
+  {"id": "of-64", "data": "2027-01-26", "turno": "Tarde", "horas": 4, "nome": "Fossa Séptica Biodigestora e Sistema de Evapotranspiração", "assunto": "Meio Ambiente", "publico": "Adultos de 30 a 59 anos", "local": "Comunidade rural (a confirmar)", "aviso": "Depende das condições do tempo."},
+  {"id": "of-65", "data": "2027-01-27", "turno": "Manhã", "horas": 4, "nome": "Plano de Contingência Comunitária e Defesa Civil", "assunto": "Trabalho", "publico": "Adultos de 30 a 59 anos", "local": "Espaço aberto, parque ou praça (a confirmar)", "aviso": "Depende da liberação da área para voo de drone."}
+];
+// ======================
+const $ = id => document.getElementById(id);
+const dia = (o, f) => new Date(o.data + "T12:00").toLocaleDateString("pt-BR", f).replace(".", "");
+const quando = o => `${dia(o,{weekday:"long",day:"numeric",month:"long"})}, ${o.turno.toLowerCase()} (${o.horas}h)`;
+let atual;
+$("demo").hidden = !!ENDERECO_PLANILHA;
+
+function el(tag, texto, classe){ const e=document.createElement(tag); e.textContent=texto||""; if(classe)e.className=classe; return e; }
+function cartao(o){
+  const card=el("article","","oficina"), data=el("div","","data"), corpo=el("div");
+  data.append(dia(o,{weekday:"short"}), el("b",dia(o,{day:"2-digit"})), dia(o,{month:"short"}));
+  const b=el("button","Quero participar"); b.setAttribute("aria-label",`Quero participar: ${o.nome}, ${quando(o)}, ${o.local}`); b.onclick=()=>abrir(o);
+  corpo.append(el("h2",o.nome), el("p",`${o.turno}, ${o.horas} horas`), el("p",o.local), el("p",`Público: ${o.publico.toLowerCase()}`,"info"));
+  if(o.aviso) corpo.append(el("p",o.aviso,"info"));
+  corpo.append(b); card.append(data,corpo); return card;
+}
+// Oficinas de dias que já passaram somem sozinhas.
+const hoje=new Date().toLocaleDateString("sv-SE"), abertas=OFICINAS.filter(o=>o.data>=hoje);
+const CAMPOS=["assunto","local","data"];
+for(const c of CAMPOS){
+  const valores=[...new Set(abertas.map(o=>o[c]))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+  for(const v of valores){ const op=el("option",c==="data"?dia({data:v},{weekday:"short",day:"numeric",month:"short"}):v); op.value=v; $("f-"+c).append(op); }
+  $("f-"+c).onchange=mostrar;
+}
+function mostrar(){
+  const achadas=abertas.filter(o=>CAMPOS.every(c=>!$("f-"+c).value||o[c]===$("f-"+c).value));
+  $("lista").replaceChildren(...achadas.map(cartao));
+  $("total").textContent=achadas.length>1?`${achadas.length} oficinas`:achadas.length?"1 oficina":"Nenhuma oficina com essa combinação. Mude um dos filtros.";
+}
+mostrar();
+function abrir(o){
+  atual=o; $("titulo").textContent=o.nome; $("resumo").textContent=`${quando(o)} · ${o.local}`;
+  $("form").hidden=false; $("pronto").hidden=true;
+  for(const c of ["nome","fone","envio"]) erro(c,"");
+  $("janela").showModal(); $("nome").focus();
+}
+function erro(campo,msg){ $("e-"+campo).textContent=msg; if($(campo)) $(campo).setAttribute("aria-invalid",!!msg); }
+function numero(){ let n=$("fone").value.replace(/\D/g,""); if(n.length>11&&n.startsWith("55")) n=n.slice(2); return n; }
+$("fone").onblur=()=>{ const n=numero(); if(n.length===11) $("fone").value=`(${n.slice(0,2)}) ${n.slice(2,7)}-${n.slice(7)}`; };
+for(const c of ["nome","fone"]) $(c).oninput=()=>erro(c,"");
+document.querySelectorAll(".fechar").forEach(b=>b.onclick=()=>$("janela").close());
+$("form").onsubmit=async ev=>{
+  ev.preventDefault();
+  const nome=$("nome").value.trim(), fone=numero(), o=atual;
+  erro("nome",nome.length<2?"Escreva seu nome.":""); erro("envio","");
+  erro("fone",/^[1-9]{2}9\d{8}$/.test(fone)?"":"Confira o número: DDD + 9 números do celular.");
+  const ruim=document.querySelector('[aria-invalid="true"]'); if(ruim) return ruim.focus();
+  $("enviar").disabled=true; $("enviar").textContent="Enviando…";
+  try{
+    if(ENDERECO_PLANILHA){
+      const r=await fetch(ENDERECO_PLANILHA,{method:"POST",body:JSON.stringify({id:o.id,oficina:o.nome,data:o.data,turno:`${o.turno} (${o.horas}h)`,local:o.local,nome,fone})});
+      if(!(await r.json()).ok) throw 0;
+    }
+    if(atual!==o||!$("janela").open) return;
+    $("ok-titulo").textContent=ENDERECO_PLANILHA?"Inscrição feita!":"Seria esta a confirmação";
+    $("ok-texto").textContent=`${nome}, esperamos você em ${o.nome}: ${quando(o)}, ${o.local}.`+(ENDERECO_PLANILHA?"":" (Teste: nada foi gravado.)");
+    $("form").hidden=true; $("pronto").hidden=false; $("ok-titulo").focus();
+  }catch{ erro("envio","Não conseguimos confirmar. Verifique a internet e tente de novo."); }
+  finally{ $("enviar").disabled=false; $("enviar").textContent="Confirmar inscrição"; }
+};
+</script>
+</body>
+</html>
